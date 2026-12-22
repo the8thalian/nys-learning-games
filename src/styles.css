@@ -1062,6 +1062,62 @@ body {
   background: var(--terracotta);
 }
 
+.cl-scout-card {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: min(320px, calc(100% - 32px));
+  padding: 11px 14px;
+  border: 1px solid var(--rule-strong);
+  border-left: 3px solid var(--terracotta);
+  border-radius: 6px;
+  background: rgba(251, 248, 241, 0.96);
+  box-shadow: 0 8px 24px rgba(31, 27, 22, 0.16);
+  color: var(--ink);
+  z-index: 6;
+}
+
+.cl-scout-card.hidden {
+  display: none;
+}
+
+.cl-scout-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.cl-scout-head strong {
+  font-family: var(--serif);
+  font-size: 14.5px;
+  color: var(--ink);
+}
+
+.cl-scout-close {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 18px;
+  line-height: 1;
+  padding: 0 4px;
+  cursor: pointer;
+}
+
+.cl-scout-close:hover {
+  color: var(--ink);
+}
+
+.cl-scout-card p {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
 .cl-policy-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

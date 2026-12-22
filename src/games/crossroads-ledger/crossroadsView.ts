@@ -1,6 +1,7 @@
 import { PlayableGameId, mountSubjectSwitcher } from '../../shell/subjectSwitcher';
-import { FoleyAudio } from '../sin-subtitulos/engine/audio';
-import { CROSSROADS_CHAPTERS, CrossroadsChapter, PolicyChoice } from './data';
+import { HistoricalAtlasRenderer } from './atlasCanvas';
+import { AtlasAudio } from './audio';
+import { CROSSROADS_CHAPTERS, CrossroadsChapter, MapNode, PolicyChoice } from './data';
 
 const STORAGE_KEY = 'crossroads-ledger-v2-save';
 
@@ -11,9 +12,9 @@ function escapeHtml(text: string): string {
 export class CrossroadsLedgerGame {
   private root: HTMLElement;
   private onSwitchGame: (id: PlayableGameId) => void;
-  private audio = new FoleyAudio();
+  private audio = new AtlasAudio();
+  private renderer!: HistoricalAtlasRenderer;
   private canvas!: HTMLCanvasElement;
-  private ctx!: CanvasRenderingContext2D;
 
   private chapIdx = 0;
   private completedChapters = new Set<number>();
@@ -21,6 +22,9 @@ export class CrossroadsLedgerGame {
   private supply = 60;
   private trust = 60;
   private chosenPolicy: PolicyChoice | null = null;
+  private hoveredNodeId: string | null = null;
+  private selectedNode: MapNode | null = null;
+  private inspectedNodeIds = new Set<string>();
   private codexOpen = false;
 
   private rafId: number | null = null;
@@ -29,6 +33,7 @@ export class CrossroadsLedgerGame {
   private navEl!: HTMLElement;
   private regionEl!: HTMLElement;
   private metersEl!: HTMLElement;
+  private scoutEl!: HTMLElement;
   private dispatchEl!: HTMLElement;
   private codexEl!: HTMLElement;
   private codexBtn!: HTMLButtonElement;
@@ -100,6 +105,7 @@ export class CrossroadsLedgerGame {
             <div class="ss-canvas-wrap">
               <canvas class="ss-scene-canvas" id="cl-canvas"></canvas>
               <div class="cl-meters-overlay" id="cl-meters"></div>
+              <div class="cl-scout-card hidden" id="cl-scout"></div>
             </div>
             <section class="ss-dialogue-sheet" id="cl-dispatch" aria-live="polite"></section>
           </section>
@@ -109,14 +115,16 @@ export class CrossroadsLedgerGame {
     `;
 
     this.canvas = this.root.querySelector('#cl-canvas') as HTMLCanvasElement;
-    this.ctx = this.canvas.getContext('2d')!;
     this.navEl = this.root.querySelector('#cl-stages')!;
     this.regionEl = this.root.querySelector('#cl-region')!;
     this.metersEl = this.root.querySelector('#cl-meters')!;
+    this.scoutEl = this.root.querySelector('#cl-scout')!;
     this.dispatchEl = this.root.querySelector('#cl-dispatch')!;
     this.codexEl = this.root.querySelector('#cl-codex')!;
     this.codexBtn = this.root.querySelector('#btn-codex') as HTMLButtonElement;
     this.soundBtn = this.root.querySelector('#btn-sound') as HTMLButtonElement;
+
+    this.renderer = new HistoricalAtlasRenderer(this.canvas);
 
     const unmountSwitcher = mountSubjectSwitcher(
       this.root.querySelector('#subject-switch-slot')!,
@@ -132,16 +140,40 @@ export class CrossroadsLedgerGame {
       this.soundBtn.classList.toggle('muted', next);
     });
 
+    const onMove = (ev: PointerEvent) => {
+      const hit = this.renderer.hitTestNode(ev.clientX, ev.clientY, this.chapter);
+      this.hoveredNodeId = hit ? hit.id : null;
+      this.canvas.style.cursor = hit ? 'pointer' : 'default';
+    };
+
+    const onDown = (ev: PointerEvent) => {
+      const hit = this.renderer.hitTestNode(ev.clientX, ev.clientY, this.chapter);
+      if (hit) {
+        this.selectedNode = hit;
+        this.inspectedNodeIds.add(hit.id);
+        this.audio.playInspect();
+        this.renderScoutCard();
+      } else {
+        this.selectedNode = null;
+        this.renderScoutCard();
+      }
+    };
+
     const onKeyDown = (ev: KeyboardEvent) => {
       if (ev.key === 'Tab') {
         ev.preventDefault();
         this.toggleCodex();
-      } else if (ev.key === 'Escape' && this.codexOpen) {
-        this.toggleCodex(false);
+      } else if (ev.key === 'Escape') {
+        if (this.codexOpen) this.toggleCodex(false);
+        this.selectedNode = null;
+        this.renderScoutCard();
       } else if (ev.key.toLowerCase() === 'm' && !(ev.target instanceof HTMLInputElement)) {
         this.soundBtn.click();
       }
     };
+
+    this.canvas.addEventListener('pointermove', onMove);
+    this.canvas.addEventListener('pointerdown', onDown);
     window.addEventListener('keydown', onKeyDown);
     this.cleanupFns.push(() => window.removeEventListener('keydown', onKeyDown));
   }
@@ -149,6 +181,8 @@ export class CrossroadsLedgerGame {
   private loadChapter(idx: number): void {
     this.chapIdx = Math.max(0, Math.min(CROSSROADS_CHAPTERS.length - 1, idx));
     this.chosenPolicy = null;
+    this.selectedNode = null;
+    this.inspectedNodeIds.clear();
     this.treasury = 60;
     this.supply = 60;
     this.trust = 60;
@@ -157,8 +191,29 @@ export class CrossroadsLedgerGame {
     this.regionEl.textContent = `${this.chapter.year} · ${this.chapter.region}`;
     this.renderNav();
     this.renderMeters();
+    this.renderScoutCard();
     this.renderDispatch();
     this.renderCodex();
+  }
+
+  private renderScoutCard(): void {
+    if (!this.selectedNode) {
+      this.scoutEl.classList.add('hidden');
+      this.scoutEl.innerHTML = '';
+      return;
+    }
+    this.scoutEl.classList.remove('hidden');
+    this.scoutEl.innerHTML = `
+      <div class="cl-scout-head">
+        <strong>${escapeHtml(this.selectedNode.name)}</strong>
+        <button type="button" class="cl-scout-close" id="btn-close-scout" aria-label="Close report">×</button>
+      </div>
+      <p>${escapeHtml(this.selectedNode.scoutNote)}</p>
+    `;
+    this.scoutEl.querySelector('#btn-close-scout')?.addEventListener('click', () => {
+      this.selectedNode = null;
+      this.renderScoutCard();
+    });
   }
 
   private renderNav(): void {
@@ -172,7 +227,7 @@ export class CrossroadsLedgerGame {
     }).join('');
     this.navEl.querySelectorAll<HTMLButtonElement>('[data-ch]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        this.audio.playPageFlip();
+        this.audio.playPageTurn();
         this.loadChapter(Number(btn.dataset.ch));
       });
     });
@@ -223,15 +278,15 @@ export class CrossroadsLedgerGame {
       `;
 
       this.dispatchEl.querySelector('#btn-retry-ch')?.addEventListener('click', () => {
-        this.audio.playPageFlip();
+        this.audio.playPageTurn();
         this.loadChapter(this.chapIdx);
       });
       this.dispatchEl.querySelector('#btn-next-ch')?.addEventListener('click', () => {
-        this.audio.playPageFlip();
+        this.audio.playPageTurn();
         this.loadChapter(this.chapIdx + 1);
       });
       this.dispatchEl.querySelector('#btn-first-ch')?.addEventListener('click', () => {
-        this.audio.playPageFlip();
+        this.audio.playPageTurn();
         this.loadChapter(0);
       });
       return;
@@ -250,7 +305,7 @@ export class CrossroadsLedgerGame {
       <div>
         <div class="ss-speaker-row">
           <span class="ss-speaker">${escapeHtml(ch.dispatchSource)}</span>
-          <span class="ss-dialogue-hint">Enduring Issue: ${escapeHtml(ch.enduringIssue)}</span>
+          <span class="ss-dialogue-hint">Click any landmark on the map for scout reports</span>
         </div>
         <p class="ss-utterance">${escapeHtml(ch.dispatchText)}</p>
       </div>
@@ -267,8 +322,7 @@ export class CrossroadsLedgerGame {
         this.trust = Math.max(0, Math.min(100, this.trust + pol.deltaTrust));
         this.completedChapters.add(ch.id);
         this.saveProgress();
-        if (pol.mapOutcome === 'thrive') this.audio.playStageComplete();
-        else this.audio.playMisunderstand();
+        this.audio.playSeal(pol.mapOutcome, ch.mapStyle);
         this.renderNav();
         this.renderMeters();
         this.renderDispatch();
@@ -279,7 +333,7 @@ export class CrossroadsLedgerGame {
 
   private toggleCodex(force?: boolean): void {
     const next = force !== undefined ? force : !this.codexOpen;
-    if (next !== this.codexOpen) this.audio.playPageFlip();
+    if (next !== this.codexOpen) this.audio.playPageTurn();
     this.codexOpen = next;
     this.codexEl.classList.toggle('hidden', !this.codexOpen);
     this.codexBtn.setAttribute('aria-expanded', String(this.codexOpen));
@@ -299,7 +353,7 @@ export class CrossroadsLedgerGame {
             <strong>${escapeHtml(ch.year)} · ${escapeHtml(ch.title)}</strong>
             <span class="cx-pencil-tag">Unread</span>
           </div>
-          <p class="cx-picker-hint">Weigh this dispatch to unlock the Enduring Issue entry.</p>
+          <p class="cx-picker-hint">Weigh this dispatch to record the Enduring Issue.</p>
         </div>`;
       }
       return `<div class="cx-detail verified">
@@ -333,126 +387,17 @@ export class CrossroadsLedgerGame {
 
   private startLoop(): void {
     const step = (now: number) => {
-      this.drawMap(now / 1000);
+      this.renderer.render({
+        chapter: this.chapter,
+        chosenPolicy: this.chosenPolicy,
+        hoveredNodeId: this.hoveredNodeId,
+        selectedNodeId: this.selectedNode?.id ?? null,
+        inspectedNodeIds: this.inspectedNodeIds,
+        wallSec: now / 1000,
+      });
       this.rafId = requestAnimationFrame(step);
     };
     this.rafId = requestAnimationFrame(step);
-  }
-
-  private drawMap(wallSec: number): void {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const rect = this.canvas.getBoundingClientRect();
-    const w = Math.max(320, Math.round(rect.width));
-    const h = Math.max(200, Math.round(rect.height));
-    if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
-      this.canvas.width = Math.round(w * dpr);
-      this.canvas.height = Math.round(h * dpr);
-    }
-    const ctx = this.ctx;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const ch = this.chapter;
-    const scale = Math.min(w / 960, h / 420);
-    const offX = (w - 960 * scale) * 0.5;
-    const offY = (h - 420 * scale) * 0.5;
-
-    ctx.fillStyle = ch.mapStyle === 'monsoon' ? '#DCE7EC' : '#EFE7D6';
-    ctx.fillRect(0, 0, w, h);
-
-    ctx.save();
-    ctx.translate(offX, offY);
-    ctx.scale(scale, scale);
-
-    // Subtle cartographic rhumb grid
-    ctx.strokeStyle = 'rgba(31, 27, 22, 0.08)';
-    ctx.lineWidth = 1;
-    for (let x = 80; x < 960; x += 80) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, 420);
-      ctx.stroke();
-    }
-    for (let y = 70; y < 420; y += 70) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(960, y);
-      ctx.stroke();
-    }
-
-    // Monsoon current streamlines on maritime maps
-    if (ch.mapStyle === 'monsoon') {
-      ctx.strokeStyle = 'rgba(35, 85, 122, 0.24)';
-      ctx.lineWidth = 1.6;
-      for (let i = 0; i < 6; i++) {
-        const y = 70 + i * 56;
-        const x = ((wallSec * 28 + i * 160) % 960);
-        ctx.beginPath();
-        ctx.moveTo(x - 36, y);
-        ctx.lineTo(x + 36, y);
-        ctx.lineTo(x + 28, y - 4);
-        ctx.stroke();
-      }
-    }
-
-    // Trade routes connecting hub to regional nodes (react visibly to policy outcome!)
-    const hub = ch.nodes.find((n) => n.isHub) ?? ch.nodes[0];
-    const outcome = this.chosenPolicy?.mapOutcome ?? null;
-
-    for (const node of ch.nodes) {
-      if (node === hub) continue;
-      ctx.save();
-      if (outcome === 'reroute') {
-        ctx.strokeStyle = '#C45B3B';
-        ctx.setLineDash([6, 6]);
-        ctx.lineWidth = 2;
-      } else if (outcome === 'stall') {
-        ctx.strokeStyle = '#8C8174';
-        ctx.setLineDash([3, 7]);
-        ctx.lineWidth = 1.8;
-      } else if (outcome === 'thrive') {
-        ctx.strokeStyle = '#2E5E4E';
-        ctx.lineWidth = 3.2;
-      } else {
-        ctx.strokeStyle = 'rgba(31, 27, 22, 0.34)';
-        ctx.setLineDash([6, 5]);
-        ctx.lineWidth = 2;
-      }
-      ctx.beginPath();
-      ctx.moveTo(hub.x, hub.y);
-      ctx.lineTo(node.x, node.y);
-      ctx.stroke();
-
-      // Animated trade flow dots along active thriving routes
-      if (outcome === 'thrive' || outcome === null) {
-        const t = (wallSec * 0.22) % 1;
-        const dx = hub.x + (node.x - hub.x) * t;
-        const dy = hub.y + (node.y - hub.y) * t;
-        ctx.fillStyle = outcome === 'thrive' ? '#2E5E4E' : '#C45B3B';
-        ctx.beginPath();
-        ctx.arc(dx, dy, 3.6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    // Draw city nodes with crisp serif cartographic labels
-    for (const node of ch.nodes) {
-      const r = node.isHub ? 14 : 9;
-      ctx.fillStyle = node.isHub ? '#C45B3B' : '#FAF7F0';
-      ctx.strokeStyle = '#1F1B16';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#1F1B16';
-      ctx.font = node.isHub ? '700 14px Georgia, serif' : '600 12.5px Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(node.name, node.x, node.y - r - 10);
-    }
-
-    ctx.restore();
   }
 
   public destroy(): void {

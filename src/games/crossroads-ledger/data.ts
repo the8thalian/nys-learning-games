@@ -10,10 +10,13 @@ export interface PolicyChoice {
 }
 
 export interface MapNode {
+  id: string;
   name: string;
   x: number;
   y: number;
   isHub?: boolean;
+  kind: 'hub' | 'port' | 'oasis' | 'pass' | 'mine' | 'tenement' | 'city';
+  scoutNote: string;
 }
 
 export interface CrossroadsChapter {
@@ -45,11 +48,11 @@ export const CROSSROADS_CHAPTERS: CrossroadsChapter[] = [
       'Snow has cleared from the Pamir passes. Four hundred camels carrying Hangzhou silk wait outside the eastern gate. Tax collectors urge a 30% toll to fill the treasury; merchants warn they will bypass Samarkand through northern steppe tracks if duties rise without road guards.',
     mapStyle: 'silk',
     nodes: [
-      { name: 'Chang’an', x: 840, y: 230 },
-      { name: 'Kashgar', x: 640, y: 255 },
-      { name: 'Samarkand', x: 420, y: 215, isHub: true },
-      { name: 'Northern Steppe', x: 430, y: 85 },
-      { name: 'Baghdad', x: 145, y: 270 },
+      { id: 'changan', name: 'Chang’an', x: 845, y: 245, kind: 'city', scoutNote: 'Eastern terminus: four silk guilds have dispatched 400 camels westward this spring.' },
+      { id: 'kashgar', name: 'Kashgar & Pamir Pass', x: 645, y: 265, kind: 'pass', scoutNote: 'Snow cleared four days ago; scouts report two bandit camps waiting near unguarded passes.' },
+      { id: 'samarkand', name: 'Samarkand', x: 425, y: 230, isHub: true, kind: 'hub', scoutNote: 'Your crossroads oasis: caravanserais are half-empty until duties and patrols are announced.' },
+      { id: 'steppe', name: 'Northern Steppe Track', x: 445, y: 92, kind: 'oasis', scoutNote: 'Longer, harsher bypass around Samarkand—merchants only take it when city tolls exceed 20%.' },
+      { id: 'baghdad', name: 'Baghdad', x: 135, y: 275, kind: 'city', scoutNote: 'Western silk buyers pay top silver, provided caravans arrive before autumn.' },
     ],
     choices: [
       {
@@ -104,10 +107,10 @@ export const CROSSROADS_CHAPTERS: CrossroadsChapter[] = [
       'Black pepper fills the warehouses, and Arab, Gujarati, and newly arrived Portuguese ships crowd the anchorage. The fierce southwest monsoon begins blowing east in ten days; captains bound west for Aden and Hormuz ask whether to sail immediately or wait for the winter northeast reversal.',
     mapStyle: 'monsoon',
     nodes: [
-      { name: 'Hormuz', x: 165, y: 120 },
-      { name: 'Aden', x: 180, y: 315 },
-      { name: 'Calicut', x: 525, y: 245, isHub: true },
-      { name: 'Malacca', x: 830, y: 310 },
+      { id: 'hormuz', name: 'Hormuz', x: 175, y: 125, kind: 'port', scoutNote: 'Persian Gulf silver market—ships need the winter northeast wind to make this crossing safely.' },
+      { id: 'aden', name: 'Aden', x: 165, y: 310, kind: 'port', scoutNote: 'Red Sea gateway; sailing west into the May southwest monsoon risks hull loss.' },
+      { id: 'calicut', name: 'Calicut', x: 540, y: 250, isHub: true, kind: 'hub', scoutNote: 'Malabar spice anchorage: Arab, Gujarati, and Portuguese vessels await harbor clearance.' },
+      { id: 'malacca', name: 'Malacca', x: 835, y: 325, kind: 'port', scoutNote: 'Eastbound ships ride the summer southwest wind swiftly across the Bay of Bengal.' },
     ],
     choices: [
       {
@@ -162,10 +165,10 @@ export const CROSSROADS_CHAPTERS: CrossroadsChapter[] = [
       'Ships carrying Moluccan cloves, Chinese porcelain, and Indian cotton must funnel through our narrow strait. Two rival merchant syndicates dispute docking priority and threaten armed clashes inside the harbor.',
     mapStyle: 'monsoon',
     nodes: [
-      { name: 'Calicut', x: 150, y: 210 },
-      { name: 'Malacca', x: 500, y: 255, isHub: true },
-      { name: 'Moluccas', x: 830, y: 315 },
-      { name: 'Guangzhou', x: 785, y: 115 },
+      { id: 'calicut-m', name: 'Calicut', x: 155, y: 205, kind: 'port', scoutNote: 'Gujarati and Malabar cotton fleets depend on predictable harbor courts at Malacca.' },
+      { id: 'malacca-hub', name: 'Malacca', x: 500, y: 255, isHub: true, kind: 'hub', scoutNote: 'Narrow maritime chokepoint: over 80 languages spoken along the docks; food comes by sea from Java.' },
+      { id: 'moluccas', name: 'Moluccas', x: 840, y: 325, kind: 'port', scoutNote: 'Clove and nutmeg islands—rival syndicates compete for unloading berths.' },
+      { id: 'guangzhou', name: 'Guangzhou', x: 780, y: 110, kind: 'port', scoutNote: 'Porcelain and silk junks arrive on the northeast wind and expect neutral customs rules.' },
     ],
     choices: [
       {
@@ -220,10 +223,10 @@ export const CROSSROADS_CHAPTERS: CrossroadsChapter[] = [
       'A dry summer dropped water levels in the Bridgewater Canal, stranding coal barges needed for 40 steam-powered cotton mills. The new Liverpool–Manchester railway offers fast freight sidings if the town co-funds storage yards.',
     mapStyle: 'industrial',
     nodes: [
-      { name: 'Liverpool Port', x: 150, y: 240 },
-      { name: 'Worsley Mines', x: 385, y: 120 },
-      { name: 'Manchester', x: 560, y: 245, isHub: true },
-      { name: 'Leeds', x: 825, y: 170 },
+      { id: 'liverpool', name: 'Liverpool Port', x: 150, y: 245, kind: 'port', scoutNote: 'Atlantic raw cotton arrives here; finished cloth must reach ships on schedule.' },
+      { id: 'worsley', name: 'Worsley Coal Mines', x: 380, y: 122, kind: 'mine', scoutNote: 'Plenty of coal is piled at the pithead, but low Bridgewater Canal water grounded the barges.' },
+      { id: 'manchester', name: 'Manchester Mills', x: 560, y: 250, isHub: true, kind: 'hub', scoutNote: 'Forty steam cotton mills have only four days of coal left in their yards.' },
+      { id: 'leeds', name: 'Leeds Rail Junction', x: 825, y: 175, kind: 'city', scoutNote: 'Steam rail lines run year-round regardless of drought or winter canal freeze.' },
     ],
     choices: [
       {
@@ -278,10 +281,10 @@ export const CROSSROADS_CHAPTERS: CrossroadsChapter[] = [
       'Rapid migration tripled town density in twenty years. Contaminated wells sparked a cholera outbreak in mill rows, while workers—including children working 14-hour shifts—petition for a 10-hour cap and municipal water pipes.',
     mapStyle: 'industrial',
     nodes: [
-      { name: 'Reservoir Hills', x: 210, y: 110 },
-      { name: 'Mill District', x: 500, y: 225, isHub: true },
-      { name: 'Worker Tenements', x: 520, y: 345 },
-      { name: 'Export Rail', x: 825, y: 225 },
+      { id: 'reservoir', name: 'Pennine Reservoir', x: 205, y: 112, kind: 'oasis', scoutNote: 'Clean upland spring water—only requires municipal cast-iron mains to reach worker wards.' },
+      { id: 'mills', name: 'Mill District', x: 500, y: 225, isHub: true, kind: 'hub', scoutNote: '14-hour shifts are causing frequent loom injuries and exhaustion among youth spinners.' },
+      { id: 'tenements', name: 'Worker Tenements', x: 515, y: 345, kind: 'tenement', scoutNote: 'Three shallow wells are contaminated; cholera cases doubled over the past week.' },
+      { id: 'export', name: 'Export Rail Depot', x: 825, y: 225, kind: 'city', scoutNote: 'Freight trains stand ready—output collapses if strikes or illness empty the looms.' },
     ],
     choices: [
       {
