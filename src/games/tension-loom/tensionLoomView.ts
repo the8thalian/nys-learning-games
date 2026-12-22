@@ -1,3 +1,4 @@
+import { drawImageCover, getArtImage } from '../../shell/artLoader';
 import { PlayableGameId, mountSubjectSwitcher } from '../../shell/subjectSwitcher';
 import { LOOM_STAGES, LoomStage, PIANO_KEYS, midiLabel, midiToFreq } from './data';
 import { StudioPianoSynth } from './synth';
@@ -382,17 +383,24 @@ export class TensionLoomGame {
     const ctx = this.ctx;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // Warm cream acoustic studio backdrop
-    ctx.fillStyle = '#F3EFE6';
-    ctx.fillRect(0, 0, w, h);
+    // Painted classical conservatory composer's walnut desk & parchment folio
+    const studioArt = getArtImage('/art/music-studio.jpg');
+    if (studioArt.loaded) {
+      drawImageCover(ctx, studioArt.img, 0, 0, w, h);
+    } else {
+      ctx.fillStyle = '#F3EFE6';
+      ctx.fillRect(0, 0, w, h);
+    }
 
     const st = this.stage;
     const midis = this.getActiveMidis();
 
-    // Left half: Clean musical staff showing preceding, active, and following chords
-    const staffLeft = 36;
-    const staffW = Math.min(480, w * 0.52);
-    const staffTop = h * 0.24;
+    // Inset cleanly onto the painted parchment manuscript sheet
+    const folioPadX = Math.max(48, w * 0.2);
+    const folioW = w - folioPadX * 2;
+    const staffLeft = folioPadX + 18;
+    const staffW = Math.max(220, folioW * 0.54);
+    const staffTop = h * 0.27;
     const lineGap = 14;
 
     ctx.strokeStyle = 'rgba(31, 27, 22, 0.24)';
@@ -471,14 +479,14 @@ export class TensionLoomGame {
       ctx.restore();
     }
 
-    // Right half: Live Acoustic Waveform Oscilloscope (visually shows consonance vs tritone beating!)
-    const ox = staffLeft + staffW + 32;
-    const ow = Math.max(180, w - ox - 32);
-    const oy = h * 0.16;
-    const oh = h * 0.68;
+    // Right side of the parchment folio: Live Acoustic Waveform Oscilloscope
+    const ox = staffLeft + staffW + 24;
+    const ow = Math.max(150, folioPadX + folioW - ox - 18);
+    const oy = h * 0.18;
+    const oh = h * 0.62;
 
-    ctx.fillStyle = '#FAF8F2';
-    ctx.strokeStyle = 'rgba(31, 27, 22, 0.18)';
+    ctx.fillStyle = 'rgba(252, 249, 241, 0.86)';
+    ctx.strokeStyle = 'rgba(31, 27, 22, 0.26)';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.roundRect(ox, oy, ow, oh, 8);

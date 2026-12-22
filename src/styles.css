@@ -850,17 +850,21 @@ body {
   flex: 1 1 auto;
   display: grid;
   grid-template-columns: 1.35fr 1fr;
-  gap: 18px;
-  padding: 20px 24px;
-  background: var(--paper);
-  border-bottom: 1px solid var(--rule);
+  gap: 22px;
+  padding: 28px 46px;
+  background-color: #2b4135;
+  background-image: linear-gradient(rgba(22, 18, 14, 0.14), rgba(22, 18, 14, 0.24)), url('/art/ela-desk.jpg');
+  background-size: cover;
+  background-position: center;
+  border-bottom: 1px solid var(--rule-strong);
 }
 
 .rl-draft-sheet {
   padding: 22px 26px;
-  background: var(--paper-card);
-  border: 1px solid var(--rule-strong);
-  border-radius: 6px;
+  background: rgba(252, 249, 242, 0.97);
+  border: 1px solid rgba(31, 27, 22, 0.28);
+  border-radius: 5px;
+  box-shadow: 0 12px 28px rgba(16, 13, 10, 0.32), 0 2px 6px rgba(16, 13, 10, 0.18);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -868,9 +872,11 @@ body {
 
 .rl-dossier-folder {
   padding: 20px 22px;
-  background: var(--paper-warm);
-  border: 1px solid var(--rule-strong);
-  border-radius: 6px;
+  background: rgba(244, 236, 220, 0.97);
+  border: 1px solid rgba(31, 27, 22, 0.28);
+  border-top: 4px solid #b58d52;
+  border-radius: 5px;
+  box-shadow: 0 12px 28px rgba(16, 13, 10, 0.32), 0 2px 6px rgba(16, 13, 10, 0.18);
   display: flex;
   flex-direction: column;
   gap: 12px;

@@ -1,3 +1,4 @@
+import { drawImageCover, getArtImage } from '../../shell/artLoader';
 import { PlayableGameId, mountSubjectSwitcher } from '../../shell/subjectSwitcher';
 import { FoleyAudio } from '../sin-subtitulos/engine/audio';
 import {
@@ -452,28 +453,39 @@ export class DraftingTableGame {
     this.offX = (w - BOARD_W * this.scale) * 0.5;
     this.offY = (h - BOARD_H * this.scale) * 0.5;
 
-    ctx.fillStyle = '#EFEBE0';
+    ctx.fillStyle = '#D9C8AF';
     ctx.fillRect(0, 0, w, h);
 
     ctx.save();
     ctx.translate(this.offX, this.offY);
     ctx.scale(this.scale, this.scale);
 
-    // Architectural drafting vellum sheet
-    ctx.fillStyle = '#F7F3E9';
-    ctx.fillRect(0, 0, BOARD_W, BOARD_H);
-    ctx.strokeStyle = 'rgba(35, 85, 122, 0.07)';
+    ctx.beginPath();
+    ctx.rect(0, 0, BOARD_W, BOARD_H);
+    ctx.clip();
+
+    // Painted honey-oak architect's drafting table with pinned ivory vellum
+    const deskArt = getArtImage('/art/geo-desk.jpg');
+    if (deskArt.loaded) {
+      drawImageCover(ctx, deskArt.img, 0, 0, BOARD_W, BOARD_H);
+    } else {
+      ctx.fillStyle = '#F7F3E9';
+      ctx.fillRect(0, 0, BOARD_W, BOARD_H);
+    }
+
+    // Subtle light architectural drafting grid inside the pinned vellum area
+    ctx.strokeStyle = 'rgba(35, 85, 122, 0.075)';
     ctx.lineWidth = 1;
-    for (let x = 32; x < BOARD_W; x += 32) {
+    for (let x = 128; x <= BOARD_W - 128; x += 32) {
       ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, BOARD_H);
+      ctx.moveTo(x, 30);
+      ctx.lineTo(x, BOARD_H - 30);
       ctx.stroke();
     }
-    for (let y = 32; y < BOARD_H; y += 32) {
+    for (let y = 40; y <= BOARD_H - 40; y += 32) {
       ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(BOARD_W, y);
+      ctx.moveTo(116, y);
+      ctx.lineTo(BOARD_W - 116, y);
       ctx.stroke();
     }
 

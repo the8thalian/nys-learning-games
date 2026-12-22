@@ -1,3 +1,4 @@
+import { drawImageCover, getArtImage } from '../../shell/artLoader';
 import {
   AtomNodeDef,
   ELEMENTS,
@@ -120,30 +121,27 @@ export class BenchCanvasRenderer {
     this.syncSize();
     const ctx = this.ctx;
 
-    // Warm porcelain stoneware bench
-    ctx.fillStyle = '#EFECE4';
+    // Painted sunlit limestone & oak chemistry laboratory bench
+    ctx.fillStyle = '#D9CBB5';
     ctx.fillRect(0, 0, this.cssW, this.cssH);
 
     ctx.save();
     ctx.translate(this.offX, this.offY);
     ctx.scale(this.scale, this.scale);
 
-    // Subtle bench calibration grid
-    ctx.fillStyle = '#F5F2EA';
-    ctx.fillRect(0, 0, BENCH_W, BENCH_H);
-    ctx.strokeStyle = 'rgba(30, 36, 43, 0.05)';
-    ctx.lineWidth = 1;
-    for (let x = 40; x < BENCH_W; x += 40) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, BENCH_H);
-      ctx.stroke();
-    }
-    for (let y = 40; y < BENCH_H; y += 40) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(BENCH_W, y);
-      ctx.stroke();
+    ctx.beginPath();
+    ctx.rect(0, 0, BENCH_W, BENCH_H);
+    ctx.clip();
+
+    const benchArt = getArtImage('/art/chem-bench.jpg');
+    if (benchArt.loaded) {
+      drawImageCover(ctx, benchArt.img, 0, 0, BENCH_W, BENCH_H);
+      // Soft readability veil over central stone surface
+      ctx.fillStyle = 'rgba(249, 246, 239, 0.24)';
+      ctx.fillRect(62, 54, BENCH_W - 124, BENCH_H - 96);
+    } else {
+      ctx.fillStyle = '#F5F2EA';
+      ctx.fillRect(0, 0, BENCH_W, BENCH_H);
     }
 
     if (state.mode === 'build') {
