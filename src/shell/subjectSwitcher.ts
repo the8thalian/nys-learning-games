@@ -1,4 +1,10 @@
-export type PlayableGameId = 'sin-subtitulos' | 'bond-forge';
+export type PlayableGameId =
+  | 'sin-subtitulos'
+  | 'bond-forge'
+  | 'redline-desk'
+  | 'tension-loom'
+  | 'crossroads-ledger'
+  | 'drafting-table';
 
 export interface PlayableGameMeta {
   id: PlayableGameId;
@@ -9,6 +15,10 @@ export interface PlayableGameMeta {
 export const PLAYABLE_GAMES: PlayableGameMeta[] = [
   { id: 'sin-subtitulos', subject: 'Spanish', title: 'Sin Subtítulos' },
   { id: 'bond-forge', subject: 'Chemistry', title: 'Bond Forge' },
+  { id: 'redline-desk', subject: 'English', title: 'Redline Desk' },
+  { id: 'tension-loom', subject: 'Music Theory', title: 'Tension Loom' },
+  { id: 'crossroads-ledger', subject: 'World History', title: 'Crossroads Ledger' },
+  { id: 'drafting-table', subject: 'Geometry', title: 'Drafting Table' },
 ];
 
 export function mountSubjectSwitcher(

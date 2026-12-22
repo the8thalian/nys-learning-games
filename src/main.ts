@@ -1,7 +1,11 @@
 import './styles.css';
 import { BondForgeGame } from './games/bond-forge/bondForgeView';
+import { CrossroadsLedgerGame } from './games/crossroads-ledger/crossroadsView';
+import { DraftingTableGame } from './games/drafting-table/draftingTableView';
+import { RedlineDeskGame } from './games/redline-desk/redlineDeskView';
 import { SinSubtitulosGame } from './games/sin-subtitulos/ui/gameView';
-import { PlayableGameId } from './shell/subjectSwitcher';
+import { TensionLoomGame } from './games/tension-loom/tensionLoomView';
+import { PLAYABLE_GAMES, PlayableGameId } from './shell/subjectSwitcher';
 
 const LAST_GAME_KEY = 'nys-v2-active-game';
 
@@ -22,22 +26,48 @@ function launch(id: PlayableGameId): void {
     console.warn('Could not save active game selection:', err);
   }
 
-  if (id === 'bond-forge') {
-    document.title = 'Bond Forge · Chemistry';
-    const game = new BondForgeGame(app!, launch);
-    activeDestroy = () => game.destroy();
-  } else {
-    document.title = 'Sin Subtítulos · Spanish';
-    const game = new SinSubtitulosGame(app!, launch);
-    activeDestroy = () => game.destroy();
+  const meta = PLAYABLE_GAMES.find((g) => g.id === id);
+  document.title = meta ? `${meta.title} · ${meta.subject}` : 'NYS Learning Games';
+
+  switch (id) {
+    case 'bond-forge': {
+      const g = new BondForgeGame(app!, launch);
+      activeDestroy = () => g.destroy();
+      break;
+    }
+    case 'redline-desk': {
+      const g = new RedlineDeskGame(app!, launch);
+      activeDestroy = () => g.destroy();
+      break;
+    }
+    case 'tension-loom': {
+      const g = new TensionLoomGame(app!, launch);
+      activeDestroy = () => g.destroy();
+      break;
+    }
+    case 'crossroads-ledger': {
+      const g = new CrossroadsLedgerGame(app!, launch);
+      activeDestroy = () => g.destroy();
+      break;
+    }
+    case 'drafting-table': {
+      const g = new DraftingTableGame(app!, launch);
+      activeDestroy = () => g.destroy();
+      break;
+    }
+    default: {
+      const g = new SinSubtitulosGame(app!, launch);
+      activeDestroy = () => g.destroy();
+      break;
+    }
   }
 }
 
-let initial: PlayableGameId = 'bond-forge';
+let initial: PlayableGameId = 'sin-subtitulos';
 try {
   const saved = localStorage.getItem(LAST_GAME_KEY);
-  if (saved === 'sin-subtitulos' || saved === 'bond-forge') {
-    initial = saved;
+  if (PLAYABLE_GAMES.some((g) => g.id === saved)) {
+    initial = saved as PlayableGameId;
   }
 } catch (err) {
   console.warn('Could not read active game selection:', err);
