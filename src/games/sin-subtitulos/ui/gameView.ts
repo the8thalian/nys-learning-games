@@ -1,3 +1,4 @@
+import { PlayableGameId, mountSubjectSwitcher } from '../../../shell/subjectSwitcher';
 import {
   CODEX_WORDS,
   CodexWord,
@@ -67,6 +68,7 @@ function renderMeaningIcon(icon: MeaningOption['icon']): string {
 
 export class SinSubtitulosGame {
   private root: HTMLElement;
+  private onSwitchGame: (id: PlayableGameId) => void;
   private state = new GameState();
   private audio = new FoleyAudio();
   private renderer!: SceneCanvasRenderer;
@@ -99,8 +101,9 @@ export class SinSubtitulosGame {
   private codexBtn!: HTMLButtonElement;
   private soundBtn!: HTMLButtonElement;
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, onSwitchGame: (id: PlayableGameId) => void) {
     this.root = container;
+    this.onSwitchGame = onSwitchGame;
     this.mount();
     this.loadStage(this.state.stageIdx);
     this.startLoop();
@@ -111,7 +114,7 @@ export class SinSubtitulosGame {
       <div class="ss-app">
         <header class="ss-topbar">
           <div class="ss-brand">
-            <h1 class="ss-title">Sin Subtítulos</h1>
+            <div id="subject-switch-slot"></div>
             <span class="ss-location" id="ss-location"></span>
           </div>
 
@@ -156,6 +159,13 @@ export class SinSubtitulosGame {
     this.soundBtn = this.root.querySelector('#btn-sound') as HTMLButtonElement;
 
     this.renderer = new SceneCanvasRenderer(this.canvas);
+
+    const unmountSwitcher = mountSubjectSwitcher(
+      this.root.querySelector('#subject-switch-slot')!,
+      'sin-subtitulos',
+      (id) => this.onSwitchGame(id)
+    );
+    this.cleanupFns.push(unmountSwitcher);
 
     this.codexBtn.addEventListener('click', () => this.toggleCodex());
     this.soundBtn.addEventListener('click', () => {
